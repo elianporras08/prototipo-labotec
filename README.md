@@ -9,14 +9,15 @@ cada placa GPS por su **IMEI** y sigue su estado durante la producción:
 
 | Función | Quién la usa |
 |---|---|
-| Iniciar sesión con usuario y contraseña (guardada cifrada) | Todos |
-| Registrar una placa por IMEI con lector QR/USB o escribiendo los 15 dígitos | Operario y jefe |
+| Iniciar sesión con usuario y contraseña (guardada cifrada). Un usuario solo puede tener una sesión abierta: si entra en otro equipo, la anterior se cierra | Todos |
+| Protección CSRF: cada formulario lleva un código oculto para que no pueda enviarse desde otra página | Automático |
+| Registrar una placa por IMEI, en estado Soldadura o Reparación: con lector QR/USB, con el botón "Leer QR" (foto en el celular o imagen en la PC) o escribiendo los 15 dígitos. Del QR del módem (`IMEI;MPN;código`) solo se toma el IMEI | Operario y jefe |
 | Validar el IMEI: 15 dígitos, dígito de control (Luhn) y que no esté repetido | Automático |
 | Botón "Generar IMEI de prueba" (crea un IMEI válido que no esté registrado) | Operario y jefe |
 | Buscar placas y cambiar su estado (solo cambios permitidos) | Operario y jefe |
 | Importar el CSV de Serial Port Tester | Operario y jefe |
 | Panel: placas por estado, % buenas y % pérdida total, reporte para Excel | Jefe |
-| Historial de todos los cambios con filtros (IMEI, estado, usuario, origen, fechas) y gestión de usuarios | Jefe |
+| Historial de todos los cambios con filtros (IMEI, estado, usuario, origen, fechas) y gestión de usuarios (con DNI; deshabilitar sin borrar su historial) | Jefe |
 
 **Usuarios de demostración** (también aparecen en la pantalla de inicio):
 
@@ -41,6 +42,7 @@ Al iniciar por primera vez, el sistema crea las tablas y carga 40 placas de ejem
 | `static/bootstrap/` | Bootstrap 5 guardado en el proyecto (no necesita internet) |
 | `static/estilo.css` | Colores (lavanda, negro y el morado del logo), bordes y fuentes (Verdana, Tahoma, Trebuchet MS) |
 | `static/logo.png` | Logo de LABOTEC (y `logo_nube.png`, versión pequeña para la barra superior) |
+| `static/qr/` | Lectura de QR en el navegador (librería jsQR, licencia libre Apache 2.0) |
 | `ejemplos/` | Un CSV de ejemplo de Serial Port Tester para probar la importación |
 | `render.yaml` | Configuración para publicarlo en Render |
 | `iniciar.bat` | Inicia el sistema en Windows con doble clic |

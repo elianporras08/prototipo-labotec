@@ -12,6 +12,7 @@
         <h2 class="h6">Cambiar estado</h2>
         {% if siguientes %}
         <form method="post">
+          <input type="hidden" name="csrf" value="{{ codigo_csrf() }}">
           <div class="mb-2">
             <select name="estado" class="form-select" required>
               {% for codigo in siguientes %}

@@ -2,22 +2,43 @@
 {% block titulo %}Usuarios{% endblock %}
 {% block contenido %}
 <h1 class="h4">Usuarios</h1>
-<p class="ayuda mb-3">Administración de los accesos al sistema: aquí el jefe crea las cuentas de operarios y jefes.</p>
+<p class="ayuda mb-3">Administración de los accesos al sistema: aquí el jefe crea las cuentas y deshabilita a quien ya no
+  trabaja en la empresa (su historial se conserva).</p>
 <div class="row">
-  <div class="col-lg-7 mb-4">
+  <div class="col-lg-8 mb-4">
     <table class="table">
-      <tr><th>Usuario</th><th>Nombre</th><th>Rol</th></tr>
+      <tr><th>Usuario</th><th>Nombre</th><th>DNI</th><th>Rol</th><th>Acceso</th><th></th></tr>
       {% for u in usuarios %}
-      <tr><td>{{ u.usuario }}</td><td>{{ u.nombre }}</td><td>{{ u.rol }}</td></tr>
+      <tr>
+        <td>{{ u.usuario }}</td>
+        <td>{{ u.nombre }}</td>
+        <td class="mono">{{ u.dni or '—' }}</td>
+        <td>{{ u.rol }}</td>
+        <td>
+          {% if u.activo %}<span class="estado-usuario activo">Activo</span>
+          {% else %}<span class="estado-usuario inactivo">Deshabilitado</span>{% endif %}
+        </td>
+        <td class="text-end">
+          {% if u.id != session.usuario_id %}
+          <form method="post" action="{{ url_for('cambiar_activo', usuario_id=u.id) }}">
+            <input type="hidden" name="csrf" value="{{ codigo_csrf() }}">
+            <button class="btn btn-secondary btn-sm">{{ 'Deshabilitar' if u.activo else 'Habilitar' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
       {% endfor %}
     </table>
   </div>
-  <div class="col-lg-5">
+  <div class="col-lg-4">
     <div class="card shadow-sm"><div class="card-body">
       <h2 class="h6">Nuevo usuario</h2>
       <form method="post">
+        <input type="hidden" name="csrf" value="{{ codigo_csrf() }}">
         <input name="usuario" class="form-control mb-2" placeholder="Usuario" required>
         <input name="nombre" class="form-control mb-2" placeholder="Nombre completo" required>
+        <input name="dni" class="form-control mb-2" placeholder="DNI (8 dígitos)" inputmode="numeric"
+               maxlength="8" pattern="[0-9]{8}" required>
         <input name="clave" type="password" class="form-control mb-2" placeholder="Contraseña (mín. 6)" required>
         <select name="rol" class="form-select mb-2">
           <option value="operario">Operario</option>

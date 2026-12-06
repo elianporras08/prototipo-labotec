@@ -33,3 +33,8 @@ CREATE TABLE IF NOT EXISTS movimientos (
     usuario_id      INTEGER REFERENCES usuarios(id),
     fecha           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Columnas agregadas después (ADD COLUMN IF NOT EXISTS no falla si ya existen)
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS dni CHAR(8) UNIQUE;               -- DNI de 8 dígitos
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;  -- FALSE = deshabilitado
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS sesion_token TEXT;                -- sesión vigente (una por usuario)

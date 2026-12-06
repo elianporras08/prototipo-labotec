@@ -4,13 +4,14 @@
 import csv
 import io
 import os
+import secrets
 
-from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
+from flask import Flask, render_template, request, redirect, url_for, session, flash, Response, abort
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import semilla
-from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado, generar_imei
+from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado, generar_imei, validar_dni
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "clave-solo-para-pruebas-locales")
@@ -19,12 +20,31 @@ app.secret_key = os.environ.get("SECRET_KEY", "clave-solo-para-pruebas-locales")
 semilla.cargar_si_vacia()
 
 
+# ---------------------------------------------------------------- Protección CSRF
+# Cada formulario lleva un código oculto que solo conoce el sistema.
+# Si un formulario llega sin ese código (por ejemplo, enviado desde otra página), se rechaza.
+
+def codigo_csrf():
+    """Devuelve el código de la sesión (lo crea la primera vez)."""
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_hex(16)
+    return session["csrf"]
+
+
+@app.before_request
+def revisar_csrf():
+    if request.method == "POST":
+        codigo = session.get("csrf")
+        if not codigo or request.form.get("csrf") != codigo:
+            abort(400, "Formulario vencido o no válido. Vuelva a cargar la página.")
+
+
 # Variables disponibles en todas las plantillas HTML
 @app.context_processor
 def datos_globales():
     # Si existe el archivo static/logo.png, se muestra el logo de la empresa
     hay_logo = os.path.exists(os.path.join(app.static_folder, "logo.png"))
-    return {"ESTADOS": ESTADOS, "hay_logo": hay_logo}
+    return {"ESTADOS": ESTADOS, "hay_logo": hay_logo, "codigo_csrf": codigo_csrf}
 
 
 def revisar_acceso(rol=None):
@@ -34,6 +54,19 @@ def revisar_acceso(rol=None):
     """
     if "usuario_id" not in session:
         return redirect(url_for("login"))
+
+    # Se revisa en la base que el usuario siga activo y que esta sea su sesión vigente
+    usuario = db.consultar_uno("SELECT activo, sesion_token FROM usuarios WHERE id = %s",
+                               (session["usuario_id"],))
+    if usuario is None or not usuario["activo"]:
+        session.clear()
+        flash("Su usuario está deshabilitado.", "warning")
+        return redirect(url_for("login"))
+    if usuario["sesion_token"] != session.get("token"):
+        session.clear()
+        flash("Su sesión se cerró porque se inició sesión con su usuario en otro equipo.", "warning")
+        return redirect(url_for("login"))
+
     if rol is not None and session["rol"] != rol:
         flash("Esa opción es solo para el jefe.", "warning")
         return redirect(url_for("inicio"))
@@ -70,9 +103,17 @@ def login():
             "SELECT * FROM usuarios WHERE usuario = %s", (request.form["usuario"].strip(),)
         )
         if usuario and check_password_hash(usuario["clave_hash"], request.form["clave"]):
+            if not usuario["activo"]:
+                flash("Este usuario está deshabilitado. Consulte con el jefe.", "danger")
+                return redirect(url_for("login"))
+            # Una sola sesión por usuario: se crea un código nuevo y la sesión anterior queda inválida
+            token = secrets.token_hex(16)
+            db.ejecutar("UPDATE usuarios SET sesion_token = %s WHERE id = %s", (token, usuario["id"]))
+            session.clear()
             session["usuario_id"] = usuario["id"]
             session["nombre"] = usuario["nombre"]
             session["rol"] = usuario["rol"]
+            session["token"] = token
             return redirect(url_for("inicio"))
         flash("Usuario o contraseña incorrectos.", "danger")
     return render_template("login.html", usuarios_demo=semilla.USUARIOS_DEMO)
@@ -80,6 +121,10 @@ def login():
 
 @app.route("/salir")
 def salir():
+    if "usuario_id" in session and "token" in session:
+        # Se borra la sesión vigente solo si es esta misma (no la de otro equipo)
+        db.ejecutar("UPDATE usuarios SET sesion_token = NULL WHERE id = %s AND sesion_token = %s",
+                    (session["usuario_id"], session["token"]))
     session.clear()
     return redirect(url_for("login"))
 
@@ -105,6 +150,10 @@ def registrar():
     if request.method == "POST":
         imei, error = validar_imei(request.form["imei"])
         observacion = request.form.get("observacion", "").strip() or None
+        # Estado con el que entra la placa: normalmente Soldadura, a veces directo a Reparación
+        estado_inicial = request.form.get("estado_inicial", "SOLDADURA")
+        if estado_inicial not in ("SOLDADURA", "REPARACION"):
+            estado_inicial = "SOLDADURA"
 
         if error is None and db.consultar_uno("SELECT id FROM placas WHERE imei = %s", (imei,)):
             error = f"El IMEI {imei} ya está registrado (no se permiten duplicados)."
@@ -114,16 +163,20 @@ def registrar():
         else:
             with db.conectar() as con:
                 placa = con.execute(
-                    "INSERT INTO placas (imei, observacion, registrado_por) VALUES (%s, %s, %s) RETURNING id",
-                    (imei, observacion, session["usuario_id"]),
+                    "INSERT INTO placas (imei, estado, observacion, registrado_por) "
+                    "VALUES (%s, %s, %s, %s) RETURNING id",
+                    (imei, estado_inicial, observacion, session["usuario_id"]),
                 ).fetchone()
                 con.execute(
                     "INSERT INTO movimientos (placa_id, estado_nuevo, observacion, usuario_id) "
-                    "VALUES (%s, 'SOLDADURA', %s, %s)",
-                    (placa["id"], observacion, session["usuario_id"]),
+                    "VALUES (%s, %s, %s, %s)",
+                    (placa["id"], estado_inicial, observacion, session["usuario_id"]),
                 )
-            flash(f"Placa {imei} registrada en SOLDADURA.", "success")
-        return redirect(url_for("registrar"))
+            flash(f"Placa {imei} registrada en {ESTADOS[estado_inicial].upper()}.", "success")
+        # Se recuerda el estado inicial elegido para la siguiente placa
+        return redirect(url_for("registrar", estado=estado_inicial))
+
+    estado_inicial = request.args.get("estado", "SOLDADURA")
 
     # Botón "Generar IMEI de prueba": se crea uno válido que no esté registrado
     imei_sugerido = ""
@@ -133,7 +186,8 @@ def registrar():
             imei_sugerido = generar_imei()
 
     ultimas = db.consultar("SELECT * FROM placas ORDER BY fecha_registro DESC LIMIT 10")
-    return render_template("registrar.html", ultimas=ultimas, imei_sugerido=imei_sugerido)
+    return render_template("registrar.html", ultimas=ultimas, imei_sugerido=imei_sugerido,
+                           estado_inicial=estado_inicial)
 
 
 @app.route("/placas")
@@ -332,21 +386,41 @@ def usuarios():
     if request.method == "POST":
         usuario = request.form["usuario"].strip().lower()
         nombre = request.form["nombre"].strip()
+        dni, error_dni = validar_dni(request.form["dni"])
         clave = request.form["clave"]
         rol = request.form["rol"]
         if not usuario or not nombre or len(clave) < 6 or rol not in ("operario", "jefe"):
             flash("Complete todos los campos (contraseña de al menos 6 caracteres).", "danger")
+        elif error_dni:
+            flash(error_dni, "danger")
         elif db.consultar_uno("SELECT id FROM usuarios WHERE usuario = %s", (usuario,)):
             flash("Ese nombre de usuario ya existe.", "danger")
+        elif db.consultar_uno("SELECT id FROM usuarios WHERE dni = %s", (dni,)):
+            flash("Ya existe un usuario con ese DNI.", "danger")
         else:
             db.ejecutar(
-                "INSERT INTO usuarios (usuario, nombre, clave_hash, rol) VALUES (%s, %s, %s, %s)",
-                (usuario, nombre, generate_password_hash(clave), rol),
+                "INSERT INTO usuarios (usuario, nombre, dni, clave_hash, rol) VALUES (%s, %s, %s, %s, %s)",
+                (usuario, nombre, dni, generate_password_hash(clave), rol),
             )
             flash(f"Usuario {usuario} creado.", "success")
         return redirect(url_for("usuarios"))
-    lista = db.consultar("SELECT id, usuario, nombre, rol FROM usuarios ORDER BY id")
+    lista = db.consultar("SELECT id, usuario, nombre, dni, rol, activo FROM usuarios ORDER BY id")
     return render_template("usuarios.html", usuarios=lista)
+
+
+@app.route("/usuarios/<int:usuario_id>/activo", methods=["POST"])
+def cambiar_activo(usuario_id):
+    """Deshabilita o vuelve a habilitar un usuario. Su historial no se borra."""
+    bloqueo = revisar_acceso("jefe")
+    if bloqueo:
+        return bloqueo
+    if usuario_id == session["usuario_id"]:
+        flash("No puede deshabilitar su propio usuario.", "warning")
+    else:
+        # NOT activo invierte el valor; al deshabilitar también se cierra su sesión
+        db.ejecutar("UPDATE usuarios SET activo = NOT activo, sesion_token = NULL WHERE id = %s", (usuario_id,))
+        flash("Se actualizó el acceso del usuario.", "success")
+    return redirect(url_for("usuarios"))
 
 
 # ---------------------------------------------------------------- Inicio del servidor

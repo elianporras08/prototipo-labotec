@@ -55,8 +55,11 @@ def validar_imei(texto):
 
     Devuelve (imei, error). Si todo está bien, error es None.
     """
+    texto = texto or ""
+    # El QR del módem trae "IMEI;MPN;otro código": solo se usa lo que va antes del primer ";"
+    texto = texto.split(";")[0]
     # Se quitan espacios, guiones y cualquier carácter que no sea número
-    imei = "".join(c for c in (texto or "") if c.isdigit())
+    imei = "".join(c for c in texto if c.isdigit())
 
     if imei == "":
         return imei, "Ingrese o escanee un IMEI."
@@ -65,6 +68,14 @@ def validar_imei(texto):
     if not luhn_valido(imei):
         return imei, "El IMEI no es válido: el dígito de control no coincide (revise la digitación)."
     return imei, None
+
+
+def validar_dni(texto):
+    """El DNI peruano tiene 8 dígitos. Devuelve (dni, error)."""
+    dni = (texto or "").strip()
+    if len(dni) != 8 or not dni.isdigit():
+        return dni, "El DNI debe tener 8 dígitos."
+    return dni, None
 
 
 def leer_estado(texto):

@@ -14,6 +14,9 @@ USUARIOS_DEMO = [
     ("operario2", "Técnico Reparación", "operario123", "operario"),
 ]
 
+# DNI de ejemplo (ficticios) para los usuarios de demostración
+DNI_DEMO = {"jefe": "10000001", "operario1": "10000002", "operario2": "10000003"}
+
 # Recorridos de ejemplo que puede seguir una placa
 RECORRIDOS = [
     ["SOLDADURA"],
@@ -54,11 +57,18 @@ def corregir_fechas_futuras():
                         (fila["desfase"], fila["placa_id"]))
 
 
+def completar_dni_demo():
+    """Pone el DNI de ejemplo a los usuarios de demostración que aún no lo tienen."""
+    for usuario, dni in DNI_DEMO.items():
+        db.ejecutar("UPDATE usuarios SET dni = %s WHERE usuario = %s AND dni IS NULL", (dni, usuario))
+
+
 def cargar_si_vacia():
     """Crea las tablas y, si no hay usuarios, carga los datos de ejemplo."""
     db.crear_tablas()
     if db.consultar_uno("SELECT COUNT(*) AS n FROM usuarios")["n"] > 0:
         corregir_fechas_futuras()
+        completar_dni_demo()
         return  # ya hay datos, no se borra nada
 
     for usuario, nombre, clave, rol in USUARIOS_DEMO:
@@ -66,6 +76,7 @@ def cargar_si_vacia():
             "INSERT INTO usuarios (usuario, nombre, clave_hash, rol) VALUES (%s, %s, %s, %s)",
             (usuario, nombre, generate_password_hash(clave), rol),
         )
+    completar_dni_demo()
     ids = {f["usuario"]: f["id"] for f in db.consultar("SELECT id, usuario FROM usuarios")}
 
     azar = random.Random(2025)  # semilla fija: siempre salen los mismos datos
