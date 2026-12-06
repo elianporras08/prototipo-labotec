@@ -92,7 +92,7 @@ Ambos servicios tienen plan gratis y no piden tarjeta. **Nunca elijas un plan de
 
 1. Entra a <https://neon.com> → **Sign up** → **Continue with GitHub**.
 2. Crea un proyecto: nombre `labotec`, versión de Postgres la que salga por defecto,
-   región **AWS US East (N. Virginia)** (la más cercana a Render).
+   región **AWS US East 2 (Ohio)** (la misma zona que usa Render en `render.yaml`).
 3. En el panel del proyecto, haz clic en **Connect**.
 4. Copia la dirección que aparece (**Connection string**). Se ve así:
    `postgresql://neondb_owner:xxxx@ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require...`
