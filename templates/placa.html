@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block titulo %}Placa {{ placa.imei }}{% endblock %}
 {% block contenido %}
-<h1 class="h4">Placa {{ placa.imei }}</h1>
+<h1 class="h4">Placa <span class="mono">{{ placa.imei }}</span></h1>
 <p>Estado actual: {% set estado = placa.estado %}{% include '_estado.html' %}</p>
 
 <div class="row">

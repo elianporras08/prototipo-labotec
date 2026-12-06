@@ -22,7 +22,7 @@
   <tr><th>IMEI</th><th>Estado</th><th>Observación</th><th>Registro</th></tr>
   {% for p in placas %}
   <tr>
-    <td><a href="{{ url_for('placa', imei=p.imei) }}">{{ p.imei }}</a></td>
+    <td class="mono"><a href="{{ url_for('placa', imei=p.imei) }}">{{ p.imei }}</a></td>
     <td>{% set estado = p.estado %}{% include '_estado.html' %}</td>
     <td>{{ p.observacion or '' }}</td>
     <td>{{ p.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>

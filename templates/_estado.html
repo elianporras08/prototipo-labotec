@@ -1,2 +1,2 @@
 {# Etiqueta de color para un estado. Uso: {% include '_estado.html' %} con la variable "estado" #}
-<span class="badge text-bg-{{ COLORES[estado] }}">{{ ESTADOS[estado] }}</span>
+<span class="badge estado estado-{{ estado|lower }}">{{ ESTADOS[estado] }}</span>

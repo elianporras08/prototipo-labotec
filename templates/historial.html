@@ -7,7 +7,7 @@
   {% for m in movimientos %}
   <tr>
     <td>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
-    <td><a href="{{ url_for('placa', imei=m.imei) }}">{{ m.imei }}</a></td>
+    <td class="mono"><a href="{{ url_for('placa', imei=m.imei) }}">{{ m.imei }}</a></td>
     <td>{{ ESTADOS[m.estado_anterior] if m.estado_anterior else '—' }}</td>
     <td>{% set estado = m.estado_nuevo %}{% include '_estado.html' %}</td>
     <td>{{ m.observacion or '' }}</td>

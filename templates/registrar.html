@@ -10,7 +10,7 @@
         <form method="post">
           <div class="mb-3">
             <label class="form-label">IMEI</label>
-            <input name="imei" class="form-control form-control-lg" inputmode="numeric"
+            <input name="imei" class="form-control form-control-lg campo-imei" inputmode="numeric"
                    autocomplete="off" autofocus required placeholder="15 dígitos">
           </div>
           <div class="mb-3">
@@ -28,7 +28,7 @@
       <tr><th>IMEI</th><th>Estado</th><th>Fecha</th></tr>
       {% for p in ultimas %}
       <tr>
-        <td><a href="{{ url_for('placa', imei=p.imei) }}">{{ p.imei }}</a></td>
+        <td class="mono"><a href="{{ url_for('placa', imei=p.imei) }}">{{ p.imei }}</a></td>
         <td>{% set estado = p.estado %}{% include '_estado.html' %}</td>
         <td>{{ p.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
       </tr>

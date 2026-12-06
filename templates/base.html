@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Inventario de placas GPS{% endblock %} - LABOTEC</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
-<body class="bg-light">
+<body>
   {% if session.usuario_id %}
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+  <nav class="navbar navbar-expand-lg navbar-dark mb-4">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('inicio') }}">LABOTEC · Placas GPS</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
@@ -17,14 +18,14 @@
       <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav me-auto">
           {% if session.rol == 'jefe' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('panel') }}">Panel</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'panel' %}activo{% endif %}" href="{{ url_for('panel') }}">Panel</a></li>
           {% endif %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('registrar') }}">Registrar placa</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('placas') }}">Placas</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('importar') }}">Importar CSV</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'registrar' %}activo{% endif %}" href="{{ url_for('registrar') }}">Registrar placa</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'placas' %}activo{% endif %}" href="{{ url_for('placas') }}">Placas</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'importar' %}activo{% endif %}" href="{{ url_for('importar') }}">Importar CSV</a></li>
           {% if session.rol == 'jefe' %}
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('historial') }}">Historial</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('usuarios') }}">Usuarios</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'historial' %}activo{% endif %}" href="{{ url_for('historial') }}">Historial</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'usuarios' %}activo{% endif %}" href="{{ url_for('usuarios') }}">Usuarios</a></li>
           {% endif %}
         </ul>
         <span class="navbar-text text-white me-3">{{ session.nombre }} ({{ session.rol }})</span>

@@ -22,9 +22,7 @@ semilla.cargar_si_vacia()
 # Variables disponibles en todas las plantillas HTML
 @app.context_processor
 def datos_globales():
-    colores = {"SOLDADURA": "secondary", "REPARACION": "warning", "VERIFICACION": "info",
-               "TERMINADA_OK": "success", "PERDIDA_TOTAL": "danger"}
-    return {"ESTADOS": ESTADOS, "COLORES": colores}
+    return {"ESTADOS": ESTADOS}
 
 
 def revisar_acceso(rol=None):

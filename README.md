@@ -38,6 +38,8 @@ Al iniciar por primera vez, el sistema crea las tablas y carga 40 placas de ejem
 | `semilla.py` | Usuarios y placas de ejemplo |
 | `templates/` | Las páginas HTML (Jinja2 + Bootstrap 5) |
 | `static/bootstrap/` | Bootstrap 5 guardado en el proyecto (no necesita internet) |
+| `static/estilo.css` | Colores (lavanda y negro), bordes y fuentes del sistema |
+| `static/fuentes/` | Fuentes Space Grotesk y Space Mono (licencia libre OFL) |
 | `ejemplos/` | Un CSV de ejemplo de Serial Port Tester para probar la importación |
 | `render.yaml` | Configuración para publicarlo en Render |
 | `iniciar.bat` | Inicia el sistema en Windows con doble clic |

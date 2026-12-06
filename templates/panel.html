@@ -7,14 +7,14 @@
 </div>
 
 <div class="row g-3 mb-4">
-  <div class="col-md-3"><div class="card text-center"><div class="card-body">
-    <div class="text-muted">Total de placas</div><div class="display-6">{{ total }}</div></div></div></div>
-  <div class="col-md-3"><div class="card text-center"><div class="card-body">
-    <div class="text-muted">Registradas hoy</div><div class="display-6">{{ hoy }}</div></div></div></div>
-  <div class="col-md-3"><div class="card text-center border-success"><div class="card-body">
-    <div class="text-muted">% placas buenas</div><div class="display-6 text-success">{{ pct_buenas }}%</div></div></div></div>
-  <div class="col-md-3"><div class="card text-center border-danger"><div class="card-body">
-    <div class="text-muted">% pérdida total</div><div class="display-6 text-danger">{{ pct_perdida }}%</div></div></div></div>
+  <div class="col-md-3"><div class="card indicador"><div class="card-body">
+    <div class="h6 mb-1">Total de placas</div><div class="valor">{{ total }}</div></div></div></div>
+  <div class="col-md-3"><div class="card indicador"><div class="card-body">
+    <div class="h6 mb-1">Registradas hoy</div><div class="valor">{{ hoy }}</div></div></div></div>
+  <div class="col-md-3"><div class="card indicador bueno"><div class="card-body">
+    <div class="h6 mb-1">% placas buenas</div><div class="valor">{{ pct_buenas }}%</div></div></div></div>
+  <div class="col-md-3"><div class="card indicador malo"><div class="card-body">
+    <div class="h6 mb-1">% pérdida total</div><div class="valor">{{ pct_perdida }}%</div></div></div></div>
 </div>
 <p class="text-muted small">Los porcentajes se calculan sobre las {{ terminadas }} placas que ya terminaron el proceso
   (Terminada OK + Pérdida total).</p>
@@ -28,8 +28,8 @@
       <div class="d-flex justify-content-between">
         <a href="{{ url_for('placas', estado=codigo) }}">{{ texto }}</a><strong>{{ conteo[codigo] }}</strong>
       </div>
-      <div class="progress" style="height: 18px">
-        <div class="progress-bar bg-{{ COLORES[codigo] }}" style="width: {{ porcentaje }}%"></div>
+      <div class="progress">
+        <div class="progress-bar estado-{{ codigo|lower }}" style="width: {{ porcentaje }}%"></div>
       </div>
     </div>
     {% endfor %}
