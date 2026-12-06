@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3">Historial de movimientos (últimos 200)</h1>
+<table class="table table-sm table-striped bg-white">
+  <tr><th>Fecha</th><th>IMEI</th><th>De</th><th>A</th><th>Observación</th><th>Usuario</th><th>Origen</th></tr>
+  {% for m in movimientos %}
+  <tr>
+    <td>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+    <td><a href="{{ url_for('placa', imei=m.imei) }}">{{ m.imei }}</a></td>
+    <td>{{ ESTADOS[m.estado_anterior] if m.estado_anterior else '—' }}</td>
+    <td>{% set estado = m.estado_nuevo %}{% include '_estado.html' %}</td>
+    <td>{{ m.observacion or '' }}</td>
+    <td>{{ m.nombre }}</td>
+    <td>{{ m.origen }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

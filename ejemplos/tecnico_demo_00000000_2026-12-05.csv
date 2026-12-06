@@ -1,0 +1,9 @@
+fecha;imei;estado;observacion
+05/12/2026 09:10;861234501000015;Verificación;Reparado puerto USB
+05/12/2026 09:25;861234501000056;Verificación;Soldadura de antena corregida
+05/12/2026 10:02;861234501000122;Terminada OK;Prueba de GPS correcta
+05/12/2026 10:15;861234501000130;Terminada OK;Prueba de GPS correcta
+05/12/2026 10:40;861234501000148;Pérdida total;Pistas rotas
+05/12/2026 11:05;861234501000072;Terminada OK;Intento de salto de etapa
+05/12/2026 11:20;861234501000019;Verificación;IMEI mal leído
+05/12/2026 11:30;359881234567907;Verificación;Placa no registrada

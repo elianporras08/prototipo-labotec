@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block titulo %}Placa {{ placa.imei }}{% endblock %}
+{% block contenido %}
+<h1 class="h4">Placa {{ placa.imei }}</h1>
+<p>Estado actual: {% set estado = placa.estado %}{% include '_estado.html' %}</p>
+
+<div class="row">
+  <div class="col-lg-4 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Cambiar estado</h2>
+        {% if siguientes %}
+        <form method="post">
+          <div class="mb-2">
+            <select name="estado" class="form-select" required>
+              {% for codigo in siguientes %}
+              <option value="{{ codigo }}">{{ ESTADOS[codigo] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <input name="observacion" class="form-control" placeholder="Observación (ej.: pistas rotas)">
+          </div>
+          <button class="btn btn-primary">Guardar</button>
+        </form>
+        {% else %}
+        <p class="text-muted mb-0">La placa está en un estado final; ya no cambia.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <h2 class="h6">Historial de movimientos</h2>
+    <table class="table table-sm bg-white">
+      <tr><th>Fecha</th><th>De</th><th>A</th><th>Observación</th><th>Usuario</th><th>Origen</th></tr>
+      {% for m in historial %}
+      <tr>
+        <td>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{{ ESTADOS[m.estado_anterior] if m.estado_anterior else '—' }}</td>
+        <td>{% set estado = m.estado_nuevo %}{% include '_estado.html' %}</td>
+        <td>{{ m.observacion or '' }}</td>
+        <td>{{ m.nombre }}</td>
+        <td>{{ m.origen }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

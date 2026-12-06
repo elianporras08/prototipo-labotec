@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block titulo %}Importar CSV{% endblock %}
+{% block contenido %}
+<h1 class="h4">Importar CSV de Serial Port Tester</h1>
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <p class="mb-2">El archivo debe tener las columnas <code>imei</code>, <code>estado</code> y, si se desea,
+      <code>observacion</code>. Puede estar separado por comas o por punto y coma.</p>
+    <p class="text-muted small">Estados válidos: Reparación, Verificación, Terminada OK, Pérdida total.
+      Cada fila mueve la placa al estado indicado si el cambio está permitido.</p>
+    <form method="post" enctype="multipart/form-data" class="d-flex gap-2">
+      <input type="file" name="archivo" accept=".csv" class="form-control" required>
+      <button class="btn btn-primary">Importar</button>
+    </form>
+  </div>
+</div>
+
+{% if resultados %}
+<h2 class="h6">Resultado por fila</h2>
+<table class="table table-sm bg-white">
+  <tr><th>Fila</th><th>IMEI</th><th>Resultado</th></tr>
+  {% for fila, imei, mensaje, color in resultados %}
+  <tr class="table-{{ color }}"><td>{{ fila }}</td><td>{{ imei }}</td><td>{{ mensaje }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

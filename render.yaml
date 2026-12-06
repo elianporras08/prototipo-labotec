@@ -1,0 +1,16 @@
+# Configuración para desplegar en Render (plan gratuito).
+# Render lee este archivo automáticamente al crear un "Blueprint".
+services:
+  - type: web
+    name: prototipo-labotec
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL      # se pega la dirección que da Neon
+        sync: false
+      - key: SECRET_KEY        # Render genera una clave al azar
+        generateValue: true

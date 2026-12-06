@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3">Usuarios</h1>
+<div class="row">
+  <div class="col-lg-7 mb-4">
+    <table class="table bg-white">
+      <tr><th>Usuario</th><th>Nombre</th><th>Rol</th></tr>
+      {% for u in usuarios %}
+      <tr><td>{{ u.usuario }}</td><td>{{ u.nombre }}</td><td>{{ u.rol }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm"><div class="card-body">
+      <h2 class="h6">Nuevo usuario</h2>
+      <form method="post">
+        <input name="usuario" class="form-control mb-2" placeholder="Usuario" required>
+        <input name="nombre" class="form-control mb-2" placeholder="Nombre completo" required>
+        <input name="clave" type="password" class="form-control mb-2" placeholder="Contraseña (mín. 6)" required>
+        <select name="rol" class="form-select mb-2">
+          <option value="operario">Operario</option>
+          <option value="jefe">Jefe</option>
+        </select>
+        <button class="btn btn-primary">Crear</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

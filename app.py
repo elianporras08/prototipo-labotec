@@ -1,0 +1,312 @@
+# Sistema de registro de inventario de placas GPS - LABOTEC PERU S.A.C.
+# Prototipo de demostración hecho con Flask.
+# Para iniciarlo:  python app.py   y abrir  http://localhost:5000
+import csv
+import io
+import os
+
+from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import db
+import semilla
+from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "clave-solo-para-pruebas-locales")
+
+# Al iniciar: crea las tablas y carga los datos de ejemplo si la base está vacía
+semilla.cargar_si_vacia()
+
+
+# Variables disponibles en todas las plantillas HTML
+@app.context_processor
+def datos_globales():
+    colores = {"SOLDADURA": "secondary", "REPARACION": "warning", "VERIFICACION": "info",
+               "TERMINADA_OK": "success", "PERDIDA_TOTAL": "danger"}
+    return {"ESTADOS": ESTADOS, "COLORES": colores}
+
+
+def revisar_acceso(rol=None):
+    """Si no hay sesión (o el rol no alcanza), devuelve a dónde redirigir.
+
+    Si el usuario sí puede entrar, devuelve None.
+    """
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+    if rol is not None and session["rol"] != rol:
+        flash("Esa opción es solo para el jefe.", "warning")
+        return redirect(url_for("inicio"))
+    return None
+
+
+def cambiar_estado(con, placa, estado_nuevo, observacion, origen):
+    """Actualiza el estado de la placa y guarda el movimiento en el historial."""
+    con.execute(
+        "UPDATE placas SET estado = %s, observacion = %s WHERE id = %s",
+        (estado_nuevo, observacion, placa["id"]),
+    )
+    con.execute(
+        "INSERT INTO movimientos (placa_id, estado_anterior, estado_nuevo, observacion, origen, usuario_id) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        (placa["id"], placa["estado"], estado_nuevo, observacion, origen, session["usuario_id"]),
+    )
+
+
+# ---------------------------------------------------------------- Sesión
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        usuario = db.consultar_uno(
+            "SELECT * FROM usuarios WHERE usuario = %s", (request.form["usuario"].strip(),)
+        )
+        if usuario and check_password_hash(usuario["clave_hash"], request.form["clave"]):
+            session["usuario_id"] = usuario["id"]
+            session["nombre"] = usuario["nombre"]
+            session["rol"] = usuario["rol"]
+            return redirect(url_for("inicio"))
+        flash("Usuario o contraseña incorrectos.", "danger")
+    return render_template("login.html", usuarios_demo=semilla.USUARIOS_DEMO)
+
+
+@app.route("/salir")
+def salir():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/")
+def inicio():
+    bloqueo = revisar_acceso()
+    if bloqueo:
+        return bloqueo
+    if session["rol"] == "jefe":
+        return redirect(url_for("panel"))
+    return redirect(url_for("registrar"))
+
+
+# ---------------------------------------------------------------- Operario
+
+@app.route("/registrar", methods=["GET", "POST"])
+def registrar():
+    bloqueo = revisar_acceso()
+    if bloqueo:
+        return bloqueo
+
+    if request.method == "POST":
+        imei, error = validar_imei(request.form["imei"])
+        observacion = request.form.get("observacion", "").strip() or None
+
+        if error is None and db.consultar_uno("SELECT id FROM placas WHERE imei = %s", (imei,)):
+            error = f"El IMEI {imei} ya está registrado (no se permiten duplicados)."
+
+        if error:
+            flash(error, "danger")
+        else:
+            with db.conectar() as con:
+                placa = con.execute(
+                    "INSERT INTO placas (imei, observacion, registrado_por) VALUES (%s, %s, %s) RETURNING id",
+                    (imei, observacion, session["usuario_id"]),
+                ).fetchone()
+                con.execute(
+                    "INSERT INTO movimientos (placa_id, estado_nuevo, observacion, usuario_id) "
+                    "VALUES (%s, 'SOLDADURA', %s, %s)",
+                    (placa["id"], observacion, session["usuario_id"]),
+                )
+            flash(f"Placa {imei} registrada en SOLDADURA.", "success")
+        return redirect(url_for("registrar"))
+
+    ultimas = db.consultar("SELECT * FROM placas ORDER BY fecha_registro DESC LIMIT 10")
+    return render_template("registrar.html", ultimas=ultimas)
+
+
+@app.route("/placas")
+def placas():
+    bloqueo = revisar_acceso()
+    if bloqueo:
+        return bloqueo
+
+    buscar = "".join(c for c in request.args.get("buscar", "") if c.isdigit())
+    estado = request.args.get("estado", "")
+
+    sql = "SELECT * FROM placas WHERE imei LIKE %s"
+    datos = ["%" + buscar + "%"]
+    if estado in ESTADOS:
+        sql += " AND estado = %s"
+        datos.append(estado)
+    sql += " ORDER BY fecha_registro DESC"
+
+    lista = db.consultar(sql, datos)
+    return render_template("placas.html", placas=lista, buscar=buscar, estado=estado)
+
+
+@app.route("/placa/<imei>", methods=["GET", "POST"])
+def placa(imei):
+    bloqueo = revisar_acceso()
+    if bloqueo:
+        return bloqueo
+
+    datos_placa = db.consultar_uno("SELECT * FROM placas WHERE imei = %s", (imei,))
+    if datos_placa is None:
+        flash("No existe una placa con ese IMEI.", "warning")
+        return redirect(url_for("placas"))
+
+    if request.method == "POST":
+        nuevo = request.form["estado"]
+        observacion = request.form.get("observacion", "").strip() or None
+        if nuevo not in SIGUIENTES[datos_placa["estado"]]:
+            flash("Ese cambio de estado no está permitido.", "danger")
+        else:
+            with db.conectar() as con:
+                cambiar_estado(con, datos_placa, nuevo, observacion, "MANUAL")
+            flash(f"Estado cambiado a {ESTADOS[nuevo]}.", "success")
+        return redirect(url_for("placa", imei=imei))
+
+    historial = db.consultar(
+        "SELECT m.*, u.nombre FROM movimientos m LEFT JOIN usuarios u ON u.id = m.usuario_id "
+        "WHERE m.placa_id = %s ORDER BY m.fecha, m.id",
+        (datos_placa["id"],),
+    )
+    return render_template("placa.html", placa=datos_placa, historial=historial,
+                           siguientes=SIGUIENTES[datos_placa["estado"]])
+
+
+@app.route("/importar", methods=["GET", "POST"])
+def importar():
+    """Importa el CSV de Serial Port Tester con las columnas: imei, estado, observacion."""
+    bloqueo = revisar_acceso()
+    if bloqueo:
+        return bloqueo
+
+    resultados = []
+    if request.method == "POST":
+        archivo = request.files.get("archivo")
+        if not archivo or archivo.filename == "":
+            flash("Seleccione un archivo CSV.", "warning")
+            return redirect(url_for("importar"))
+
+        texto = archivo.read().decode("utf-8-sig", errors="replace")
+        separador = ";" if texto.count(";") > texto.count(",") else ","
+        filas = csv.DictReader(io.StringIO(texto), delimiter=separador)
+        # Los nombres de columna se pasan a minúsculas para no depender de mayúsculas
+        filas.fieldnames = [nombre.strip().lower() for nombre in (filas.fieldnames or [])]
+
+        if "imei" not in filas.fieldnames or "estado" not in filas.fieldnames:
+            flash("El CSV debe tener al menos las columnas 'imei' y 'estado'.", "danger")
+            return redirect(url_for("importar"))
+
+        with db.conectar() as con:
+            for numero, fila in enumerate(filas, start=2):  # la fila 1 es el encabezado
+                imei, error = validar_imei(fila.get("imei"))
+                nuevo = leer_estado(fila.get("estado"))
+                observacion = (fila.get("observacion") or "").strip() or None
+                datos_placa = None
+
+                if error is None and nuevo is None:
+                    error = f"Estado desconocido: '{fila.get('estado')}'."
+                if error is None:
+                    datos_placa = con.execute("SELECT * FROM placas WHERE imei = %s", (imei,)).fetchone()
+                    if datos_placa is None:
+                        error = "La placa no está registrada. Regístrela primero."
+                if error is None and nuevo == datos_placa["estado"]:
+                    resultados.append((numero, imei, "Sin cambios", "secondary"))
+                    continue
+                if error is None and nuevo not in SIGUIENTES[datos_placa["estado"]]:
+                    error = f"No se puede pasar de {ESTADOS[datos_placa['estado']]} a {ESTADOS[nuevo]}."
+
+                if error:
+                    resultados.append((numero, imei, error, "danger"))
+                else:
+                    cambiar_estado(con, datos_placa, nuevo, observacion, "CSV")
+                    resultados.append((numero, imei, f"Actualizada a {ESTADOS[nuevo]}", "success"))
+
+        correctas = sum(1 for r in resultados if r[3] == "success")
+        flash(f"Importación terminada: {correctas} de {len(resultados)} filas actualizadas.", "info")
+
+    return render_template("importar.html", resultados=resultados)
+
+
+# ---------------------------------------------------------------- Jefe
+
+@app.route("/panel")
+def panel():
+    bloqueo = revisar_acceso("jefe")
+    if bloqueo:
+        return bloqueo
+
+    conteo = {codigo: 0 for codigo in ESTADOS}
+    for fila in db.consultar("SELECT estado, COUNT(*) AS n FROM placas GROUP BY estado"):
+        conteo[fila["estado"]] = fila["n"]
+
+    total = sum(conteo.values())
+    terminadas = conteo["TERMINADA_OK"] + conteo["PERDIDA_TOTAL"]  # placas que ya salieron del proceso
+    pct_buenas = round(conteo["TERMINADA_OK"] * 100 / terminadas, 1) if terminadas else 0
+    pct_perdida = round(conteo["PERDIDA_TOTAL"] * 100 / terminadas, 1) if terminadas else 0
+    hoy = db.consultar_uno("SELECT COUNT(*) AS n FROM placas WHERE fecha_registro::date = CURRENT_DATE")["n"]
+
+    return render_template("panel.html", conteo=conteo, total=total, terminadas=terminadas,
+                           pct_buenas=pct_buenas, pct_perdida=pct_perdida, hoy=hoy)
+
+
+@app.route("/historial")
+def historial():
+    bloqueo = revisar_acceso("jefe")
+    if bloqueo:
+        return bloqueo
+    movimientos = db.consultar(
+        "SELECT m.*, p.imei, u.nombre FROM movimientos m "
+        "JOIN placas p ON p.id = m.placa_id LEFT JOIN usuarios u ON u.id = m.usuario_id "
+        "ORDER BY m.fecha DESC, m.id DESC LIMIT 200"
+    )
+    return render_template("historial.html", movimientos=movimientos)
+
+
+@app.route("/reporte.csv")
+def reporte():
+    """Descarga todas las placas en un CSV que se abre con Excel."""
+    bloqueo = revisar_acceso("jefe")
+    if bloqueo:
+        return bloqueo
+    salida = io.StringIO()
+    escritor = csv.writer(salida, delimiter=";")
+    escritor.writerow(["imei", "estado", "observacion", "fecha_registro"])
+    for p in db.consultar("SELECT * FROM placas ORDER BY fecha_registro"):
+        escritor.writerow([p["imei"], ESTADOS[p["estado"]], p["observacion"] or "",
+                           p["fecha_registro"].strftime("%d/%m/%Y %H:%M")])
+    return Response("﻿" + salida.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=reporte_placas.csv"})
+
+
+@app.route("/usuarios", methods=["GET", "POST"])
+def usuarios():
+    bloqueo = revisar_acceso("jefe")
+    if bloqueo:
+        return bloqueo
+    if request.method == "POST":
+        usuario = request.form["usuario"].strip().lower()
+        nombre = request.form["nombre"].strip()
+        clave = request.form["clave"]
+        rol = request.form["rol"]
+        if not usuario or not nombre or len(clave) < 6 or rol not in ("operario", "jefe"):
+            flash("Complete todos los campos (contraseña de al menos 6 caracteres).", "danger")
+        elif db.consultar_uno("SELECT id FROM usuarios WHERE usuario = %s", (usuario,)):
+            flash("Ese nombre de usuario ya existe.", "danger")
+        else:
+            db.ejecutar(
+                "INSERT INTO usuarios (usuario, nombre, clave_hash, rol) VALUES (%s, %s, %s, %s)",
+                (usuario, nombre, generate_password_hash(clave), rol),
+            )
+            flash(f"Usuario {usuario} creado.", "success")
+        return redirect(url_for("usuarios"))
+    lista = db.consultar("SELECT id, usuario, nombre, rol FROM usuarios ORDER BY id")
+    return render_template("usuarios.html", usuarios=lista)
+
+
+# ---------------------------------------------------------------- Inicio del servidor
+
+if __name__ == "__main__":
+    from waitress import serve
+    puerto = int(os.environ.get("PORT", 5000))
+    print(f"Sistema listo. Abra en el navegador: http://localhost:{puerto}")
+    serve(app, host="0.0.0.0", port=puerto)  # 0.0.0.0 = accesible desde la red local
