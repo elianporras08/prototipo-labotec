@@ -1,5 +1,7 @@
 # Conexión a la base de datos PostgreSQL.
 # La dirección de la base se lee de la variable DATABASE_URL.
+#   - En la demo en internet [SOLO DEMO], DATABASE_URL apunta a la base de Neon.
+#   - En la instalación real, apunta al PostgreSQL instalado en el servidor local (localhost).
 # Si no existe, se usa una base local llamada "labotec".
 import os
 import psycopg

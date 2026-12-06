@@ -1,6 +1,10 @@
 # Sistema de registro de inventario de placas GPS - LABOTEC PERU S.A.C.
 # Prototipo de demostración hecho con Flask.
 # Para iniciarlo:  python app.py   y abrir  http://localhost:5000
+#
+# Las partes marcadas con [SOLO DEMO] existen solo para la demostración publicada en
+# internet (Render + Neon). En la instalación real en la red local de la empresa se
+# retiran o se desactivan. Todo lo demás funciona igual en ambos casos.
 import csv
 import io
 import os
@@ -14,9 +18,13 @@ import semilla
 from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado, generar_imei, validar_dni
 
 app = Flask(__name__)
+# Clave secreta para firmar las sesiones. En la demo la genera Render; en el servidor local
+# se define como variable de entorno SECRET_KEY con un valor largo y al azar.
 app.secret_key = os.environ.get("SECRET_KEY", "clave-solo-para-pruebas-locales")
 
-# Al iniciar: crea las tablas y carga los datos de ejemplo si la base está vacía
+# Al iniciar: crea las tablas y carga los datos de ejemplo si la base está vacía.
+# [SOLO DEMO] Los datos de ejemplo (semilla.py) son para la demostración; en la instalación
+# real la base empieza vacía, solo con la cuenta del jefe.
 semilla.cargar_si_vacia()
 
 
@@ -88,6 +96,8 @@ def cambiar_estado(con, placa, estado_nuevo, observacion, origen):
 
 # ---------------------------------------------------------------- Salud
 
+# [SOLO DEMO] Sirve para que un monitor externo (UptimeRobot) mantenga despierta la demo en
+# Render. En la red local no se necesita, porque el servidor está siempre encendido.
 @app.route("/salud")
 def salud():
     """Página mínima para un monitor (ej. UptimeRobot). No usa la base de datos."""
@@ -116,6 +126,7 @@ def login():
             session["token"] = token
             return redirect(url_for("inicio"))
         flash("Usuario o contraseña incorrectos.", "danger")
+    # [SOLO DEMO] Se envían las cuentas de prueba para mostrarlas en el login
     return render_template("login.html", usuarios_demo=semilla.USUARIOS_DEMO)
 
 
@@ -178,7 +189,8 @@ def registrar():
 
     estado_inicial = request.args.get("estado", "SOLDADURA")
 
-    # Botón "Generar IMEI de prueba": se crea uno válido que no esté registrado
+    # [SOLO DEMO] Botón "Generar IMEI de prueba": se crea uno válido que no esté registrado.
+    # En la planta el IMEI siempre se lee del QR del módem con el lector.
     imei_sugerido = ""
     if request.args.get("generar"):
         imei_sugerido = generar_imei()

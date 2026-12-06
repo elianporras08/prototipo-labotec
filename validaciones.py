@@ -37,6 +37,7 @@ def luhn_valido(numero):
     return suma % 10 == 0
 
 
+# [SOLO DEMO] Generador de IMEI de prueba (en la planta se lee el QR real del módem)
 def generar_imei():
     """Crea un IMEI de prueba válido: 8 dígitos de TAC + 6 de serie + dígito de control.
 

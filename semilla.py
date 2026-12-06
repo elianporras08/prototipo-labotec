@@ -1,5 +1,6 @@
-# Datos de ejemplo para la demostración (usuarios y placas).
+# [SOLO DEMO] Datos de ejemplo para la demostración (usuarios y placas).
 # Solo se cargan si la base está vacía, así no se borra nada real.
+# En la instalación real no se cargan placas de ejemplo ni cuentas de prueba.
 import random
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash

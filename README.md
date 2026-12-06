@@ -29,6 +29,25 @@ cada placa GPS por su **IMEI** y sigue su estado durante la producción:
 
 Al iniciar por primera vez, el sistema crea las tablas y carga 40 placas de ejemplo.
 
+## Demo en internet y versión para la red local
+
+Este proyecto está preparado para la instalación en la red local de la empresa
+(Python + Flask + PostgreSQL + Waitress en una PC servidor). Para poder mostrarlo,
+también se publicó una **demo en internet** (Render + Neon). En el código, las partes
+que existen solo para esa demo están marcadas con **`[SOLO DEMO]`**:
+
+| Parte | Por qué es solo de la demo | En la red local |
+|---|---|---|
+| `render.yaml` | Configura la publicación en Render | No se usa; Waitress inicia con Windows |
+| `DATABASE_URL` hacia Neon | La base de la demo está en la nube | Apunta al PostgreSQL del servidor (localhost) |
+| Página `/salud` | Mantiene despierta la demo en Render | No hace falta |
+| Tarjeta "Accesos de prueba" del login | Facilita probar la demo | Se elimina |
+| Botón "Generar IMEI de prueba" | Permite probar sin una placa real | Se elimina; el IMEI se lee del QR |
+| `semilla.py` (datos de ejemplo) | Llena la demo con placas de muestra | La base empieza vacía, solo con el jefe |
+
+Todo lo demás (registro, validación del IMEI, estados, importación de CSV, historial,
+panel, usuarios y seguridad) funciona igual en ambos casos.
+
 ## ¿Qué hay en cada archivo?
 
 | Archivo | Para qué sirve |

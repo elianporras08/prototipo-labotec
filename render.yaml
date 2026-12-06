@@ -1,4 +1,5 @@
-# Configuración para desplegar en Render (plan gratuito).
+# [SOLO DEMO] Configuración para publicar la demo en Render (plan gratuito).
+# En la instalación real no se usa: el sistema corre con Waitress en el servidor local.
 # Render lee este archivo automáticamente al crear un "Blueprint".
 services:
   - type: web

@@ -1,0 +1,3 @@
+# Librerías de terceros: GitHub no las cuenta en el resumen de lenguajes del proyecto
+static/bootstrap/* linguist-vendored
+static/qr/jsQR.js linguist-vendored
