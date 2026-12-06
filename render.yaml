@@ -5,6 +5,7 @@ services:
     name: prototipo-labotec
     runtime: python
     plan: free
+    region: virginia       # misma zona que la base de Neon (US East)
     buildCommand: pip install -r requirements.txt
     startCommand: python app.py
     envVars:
