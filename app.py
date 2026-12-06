@@ -10,7 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import semilla
-from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado
+from validaciones import ESTADOS, SIGUIENTES, validar_imei, leer_estado, generar_imei
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "clave-solo-para-pruebas-locales")
@@ -22,7 +22,9 @@ semilla.cargar_si_vacia()
 # Variables disponibles en todas las plantillas HTML
 @app.context_processor
 def datos_globales():
-    return {"ESTADOS": ESTADOS}
+    # Si existe el archivo static/logo.png, se muestra el logo de la empresa
+    hay_logo = os.path.exists(os.path.join(app.static_folder, "logo.png"))
+    return {"ESTADOS": ESTADOS, "hay_logo": hay_logo}
 
 
 def revisar_acceso(rol=None):
@@ -123,8 +125,15 @@ def registrar():
             flash(f"Placa {imei} registrada en SOLDADURA.", "success")
         return redirect(url_for("registrar"))
 
+    # Botón "Generar IMEI de prueba": se crea uno válido que no esté registrado
+    imei_sugerido = ""
+    if request.args.get("generar"):
+        imei_sugerido = generar_imei()
+        while db.consultar_uno("SELECT id FROM placas WHERE imei = %s", (imei_sugerido,)):
+            imei_sugerido = generar_imei()
+
     ultimas = db.consultar("SELECT * FROM placas ORDER BY fecha_registro DESC LIMIT 10")
-    return render_template("registrar.html", ultimas=ultimas)
+    return render_template("registrar.html", ultimas=ultimas, imei_sugerido=imei_sugerido)
 
 
 @app.route("/placas")
@@ -260,12 +269,43 @@ def historial():
     bloqueo = revisar_acceso("jefe")
     if bloqueo:
         return bloqueo
-    movimientos = db.consultar(
-        "SELECT m.*, p.imei, u.nombre FROM movimientos m "
-        "JOIN placas p ON p.id = m.placa_id LEFT JOIN usuarios u ON u.id = m.usuario_id "
-        "ORDER BY m.fecha DESC, m.id DESC LIMIT 200"
-    )
-    return render_template("historial.html", movimientos=movimientos)
+    # Filtros elegidos en el formulario (todos son opcionales)
+    filtros = {
+        "imei": "".join(c for c in request.args.get("imei", "") if c.isdigit()),
+        "estado": request.args.get("estado", ""),
+        "usuario": request.args.get("usuario", ""),
+        "origen": request.args.get("origen", ""),
+        "desde": request.args.get("desde", ""),
+        "hasta": request.args.get("hasta", ""),
+    }
+
+    # Se arma la consulta agregando una condición por cada filtro usado
+    sql = ("SELECT m.*, p.imei, u.nombre FROM movimientos m "
+           "JOIN placas p ON p.id = m.placa_id LEFT JOIN usuarios u ON u.id = m.usuario_id WHERE 1 = 1")
+    datos = []
+    if filtros["imei"]:
+        sql += " AND p.imei LIKE %s"
+        datos.append("%" + filtros["imei"] + "%")
+    if filtros["estado"] in ESTADOS:
+        sql += " AND m.estado_nuevo = %s"
+        datos.append(filtros["estado"])
+    if filtros["usuario"].isdigit():
+        sql += " AND m.usuario_id = %s"
+        datos.append(int(filtros["usuario"]))
+    if filtros["origen"] in ("MANUAL", "CSV"):
+        sql += " AND m.origen = %s"
+        datos.append(filtros["origen"])
+    if filtros["desde"]:
+        sql += " AND m.fecha::date >= %s"
+        datos.append(filtros["desde"])
+    if filtros["hasta"]:
+        sql += " AND m.fecha::date <= %s"
+        datos.append(filtros["hasta"])
+    sql += " ORDER BY m.fecha DESC, m.id DESC LIMIT 300"
+
+    movimientos = db.consultar(sql, datos)
+    usuarios = db.consultar("SELECT id, nombre FROM usuarios ORDER BY nombre")
+    return render_template("historial.html", movimientos=movimientos, filtros=filtros, usuarios=usuarios)
 
 
 @app.route("/reporte.csv")

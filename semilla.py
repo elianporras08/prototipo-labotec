@@ -35,11 +35,31 @@ def imei_de_ejemplo(numero):
             return base + str(control)
 
 
+def corregir_fechas_futuras():
+    """Algunas placas de ejemplo podían quedar con fechas posteriores a hoy.
+
+    Esas placas se mueven hacia atrás en el tiempo (todas sus fechas juntas),
+    para que su historial termine 30 minutos antes de ahora.
+    Los registros reales nunca tienen fechas futuras, así que no se tocan.
+    """
+    futuras = db.consultar(
+        "SELECT placa_id, MAX(fecha) - NOW() + INTERVAL '30 minutes' AS desfase "
+        "FROM movimientos GROUP BY placa_id HAVING MAX(fecha) > NOW()"
+    )
+    with db.conectar() as con:
+        for fila in futuras:
+            con.execute("UPDATE placas SET fecha_registro = fecha_registro - %s WHERE id = %s",
+                        (fila["desfase"], fila["placa_id"]))
+            con.execute("UPDATE movimientos SET fecha = fecha - %s WHERE placa_id = %s",
+                        (fila["desfase"], fila["placa_id"]))
+
+
 def cargar_si_vacia():
     """Crea las tablas y, si no hay usuarios, carga los datos de ejemplo."""
     db.crear_tablas()
     if db.consultar_uno("SELECT COUNT(*) AS n FROM usuarios")["n"] > 0:
-        return  # ya hay datos, no se toca nada
+        corregir_fechas_futuras()
+        return  # ya hay datos, no se borra nada
 
     for usuario, nombre, clave, rol in USUARIOS_DEMO:
         db.ejecutar(
@@ -70,6 +90,7 @@ def cargar_si_vacia():
                 )
                 anterior = estado
                 fecha = fecha + timedelta(hours=azar.randint(2, 20))
+    corregir_fechas_futuras()
 
 
 if __name__ == "__main__":

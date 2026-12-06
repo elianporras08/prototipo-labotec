@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% block titulo %}Usuarios{% endblock %}
 {% block contenido %}
-<h1 class="h4 mb-3">Usuarios</h1>
+<h1 class="h4">Usuarios</h1>
+<p class="ayuda mb-3">Administración de los accesos al sistema: aquí el jefe crea las cuentas de operarios y jefes.</p>
 <div class="row">
   <div class="col-lg-7 mb-4">
-    <table class="table bg-white">
+    <table class="table">
       <tr><th>Usuario</th><th>Nombre</th><th>Rol</th></tr>
       {% for u in usuarios %}
       <tr><td>{{ u.usuario }}</td><td>{{ u.nombre }}</td><td>{{ u.rol }}</td></tr>

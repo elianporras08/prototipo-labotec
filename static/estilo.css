@@ -1,80 +1,90 @@
-/* Estilo visual del sistema: paleta lavanda + negro.
-   Se carga después de Bootstrap y solo cambia colores, bordes y fuentes. */
+/* Estilo visual del sistema: paleta lavanda + negro, con el morado del logo como acento.
+   Se carga después de Bootstrap y solo cambia colores, bordes y fuentes.
+   Fuentes clásicas de la web (Verdana, Tahoma, Trebuchet MS): ya vienen en Windows. */
 
-/* ---------- Fuentes (guardadas en static/fuentes, no necesitan internet) ---------- */
-@font-face { font-family: "Space Grotesk"; src: url("fuentes/space-grotesk-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
-@font-face { font-family: "Space Grotesk"; src: url("fuentes/space-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
-@font-face { font-family: "Space Grotesk"; src: url("fuentes/space-grotesk-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
-@font-face { font-family: "Space Mono"; src: url("fuentes/space-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
-@font-face { font-family: "Space Mono"; src: url("fuentes/space-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
-
-/* ---------- Paleta ---------- */
 :root {
   --negro: #16151d;
-  --lavanda: #a9a5dc;
-  --lavanda-clara: #e7e5f6;
-  --lavanda-fondo: #f3f2fb;
+  --morado: #991ef8;          /* morado del logo de LABOTEC */
+  --morado-oscuro: #6d12b8;
+  --lavanda: #b9a8ef;
+  --lavanda-clara: #e9e3fb;
+  --lavanda-fondo: #f5f2fd;
   --blanco: #ffffff;
   --gris-texto: #4a4858;
 
-  --bs-body-font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+  --fuente-texto: Verdana, Tahoma, "DejaVu Sans", "Segoe UI", sans-serif;
+  --fuente-titulos: "Trebuchet MS", Tahoma, "DejaVu Sans", sans-serif;
+
+  --bs-body-font-family: var(--fuente-texto);
+  --bs-body-font-size: 0.92rem;
   --bs-body-color: var(--negro);
   --bs-body-bg: var(--lavanda-fondo);
   --bs-border-color: var(--negro);
   --bs-secondary-color: var(--gris-texto);
-  --bs-link-color-rgb: 22, 21, 29;
+  --bs-link-color-rgb: 109, 18, 184;
   --bs-link-hover-color-rgb: 22, 21, 29;
 }
 body { background: var(--lavanda-fondo) !important; }
-a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
-a:hover { background: var(--lavanda-clara); }
+a { text-underline-offset: 3px; }
 
-/* Títulos, etiquetas y números en letra monoespaciada */
-h1, h2, h3, .h4, .h5, .h6, .navbar-brand, .form-label, th, .badge, .display-6, .mono, .btn {
-  font-family: "Space Mono", "Courier New", monospace;
+/* Títulos */
+h1, h2, h3, .h4, .h5, .h6, .navbar-brand, .btn, th, .badge, .indicador .valor {
+  font-family: var(--fuente-titulos);
 }
-h1, .h4, .h5 { font-weight: 700; letter-spacing: -0.02em; }
-.h6 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85rem; }
-.text-muted { color: var(--gris-texto) !important; }
+h1, .h4, .h5 { font-weight: 700; }
+.h6 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.8rem; }
+.text-muted, .form-text { color: var(--gris-texto) !important; }
+.form-label { font-weight: 700; font-size: 0.85rem; }
 
-/* ---------- Barra superior ---------- */
-.navbar { background: var(--negro) !important; border-bottom: 3px solid var(--lavanda); }
-.navbar-brand { color: var(--lavanda) !important; font-weight: 700; }
-.navbar .nav-link { color: var(--lavanda-clara) !important; }
+/* Números IMEI: letra clara y dígitos del mismo ancho */
+.mono, .campo-imei { font-family: Tahoma, Verdana, "DejaVu Sans", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+/* ---------- Barra superior: logo a la izquierda, menú al centro, usuario a la derecha ---------- */
+.navbar { background: var(--negro) !important; border-bottom: 3px solid var(--morado); padding: .5rem 0; }
+.navbar-brand { color: var(--lavanda) !important; font-weight: 700; display: flex; align-items: center; gap: .6rem; }
+.navbar-brand img { height: 38px; }
+.navbar-brand small { color: var(--lavanda-clara); font-weight: 400; }
+.navbar .nav-link { color: var(--lavanda-clara) !important; padding: .45rem .9rem !important; border-radius: 4px; }
 .navbar .nav-link:hover { color: var(--negro) !important; background: var(--lavanda); }
-.navbar .nav-link.activo { color: var(--negro) !important; background: var(--lavanda); }
+.navbar .nav-link.activo { color: var(--blanco) !important; background: var(--morado); }
 .navbar-text { color: var(--lavanda-clara) !important; }
 
 /* ---------- Tarjetas con borde negro y sombra plana ---------- */
-.card {
-  border: 2px solid var(--negro);
-  border-radius: 6px;
-  box-shadow: 5px 5px 0 var(--negro);
-  background: var(--blanco);
-}
+.card { border: 2px solid var(--negro); border-radius: 6px; box-shadow: 5px 5px 0 var(--negro); background: var(--blanco); }
 .card.shadow-sm { box-shadow: 5px 5px 0 var(--negro) !important; }
-.card-cabecera { background: var(--lavanda); border-bottom: 2px solid var(--negro); padding: .6rem 1rem; }
+
+/* Tarjeta discreta de accesos de prueba (login) */
+.accesos { border: 2px dashed var(--lavanda); box-shadow: none !important; background: var(--lavanda-clara); }
+.accesos .table { margin: 0; font-size: .85rem; border: 0; --bs-table-bg: transparent; }
+.accesos td { padding: .2rem .5rem; border: 0; background: transparent; }
+
+/* Texto de ayuda bajo los títulos */
+.ayuda { color: var(--gris-texto); font-size: .85rem; margin-top: -.3rem; }
 
 /* ---------- Botones ---------- */
 .btn { border: 2px solid var(--negro); border-radius: 6px; font-weight: 700; box-shadow: 3px 3px 0 var(--negro); }
 .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--negro); }
 .btn-primary { background: var(--lavanda); color: var(--negro); }
-.btn-primary:hover, .btn-primary:focus { background: var(--negro); color: var(--lavanda); border-color: var(--negro); }
-.btn-outline-primary { background: var(--blanco); color: var(--negro); }
-.btn-outline-primary:hover { background: var(--lavanda); color: var(--negro); border-color: var(--negro); }
+.btn-primary:hover, .btn-primary:focus { background: var(--morado); color: var(--blanco); border-color: var(--negro); }
+.btn-outline-primary, .btn-secondary { background: var(--blanco); color: var(--negro); }
+.btn-outline-primary:hover, .btn-secondary:hover { background: var(--lavanda-clara); color: var(--negro); border-color: var(--negro); }
 .btn-outline-light { color: var(--lavanda); border-color: var(--lavanda); box-shadow: none; }
 .btn-outline-light:hover { background: var(--lavanda); color: var(--negro); }
+.btn-sm { box-shadow: 2px 2px 0 var(--negro); }
 
 /* ---------- Formularios ---------- */
 .form-control, .form-select { border: 2px solid var(--negro); border-radius: 6px; }
 .form-control:focus, .form-select:focus { border-color: var(--negro); box-shadow: 0 0 0 4px var(--lavanda); }
-.campo-imei { font-family: "Space Mono", monospace; letter-spacing: 0.08em; }
+
+/* Barra de filtros */
+.filtros { background: var(--blanco); border: 2px solid var(--negro); border-radius: 6px; padding: .8rem; }
+.filtros .form-label { font-size: .75rem; margin-bottom: .15rem; }
 
 /* ---------- Tablas ---------- */
 .table { --bs-table-bg: var(--blanco); border: 2px solid var(--negro); }
-.table th { background: var(--lavanda-clara) !important; font-size: .85rem; border-bottom: 2px solid var(--negro); }
+.table th { background: var(--lavanda-clara) !important; font-size: .82rem; border-bottom: 2px solid var(--negro); }
 .table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-bg-type: var(--lavanda-fondo); }
-.table td, .table th { border-color: #cfcce6; vertical-align: middle; }
+.table td, .table th { border-color: #d6cff0; vertical-align: middle; }
 
 /* ---------- Avisos ---------- */
 .alert { border: 2px solid var(--negro); border-radius: 6px; color: var(--negro); box-shadow: 3px 3px 0 var(--negro); }
@@ -85,7 +95,7 @@ h1, .h4, .h5 { font-weight: 700; letter-spacing: -0.02em; }
 
 /* ---------- Estados de la placa (texto negro sobre color: buen contraste) ---------- */
 .estado { border: 2px solid var(--negro); color: var(--negro); border-radius: 4px; font-weight: 700; padding: .3em .55em; }
-.estado-soldadura     { background: #d6d3ee; }
+.estado-soldadura     { background: #dcd5f3; }
 .estado-reparacion    { background: #f4d58d; }
 .estado-verificacion  { background: #a9cdf2; }
 .estado-terminada_ok  { background: #9fd8a8; }
@@ -98,7 +108,7 @@ h1, .h4, .h5 { font-weight: 700; letter-spacing: -0.02em; }
 
 /* ---------- Panel ---------- */
 .indicador { text-align: center; }
-.indicador .valor { font-family: "Space Mono", monospace; font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.indicador .valor { font-size: 2.3rem; font-weight: 700; line-height: 1.15; }
 .indicador.bueno { background: #9fd8a8; }
 .indicador.malo { background: #f19b9b; }
 .progress { height: 20px; border: 2px solid var(--negro); border-radius: 4px; background: var(--lavanda-fondo); }

@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block titulo %}Placa {{ placa.imei }}{% endblock %}
 {% block contenido %}
+<a class="btn btn-outline-primary btn-sm mb-3" href="{{ url_for('placas') }}">&larr; Volver al listado</a>
 <h1 class="h4">Placa <span class="mono">{{ placa.imei }}</span></h1>
 <p>Estado actual: {% set estado = placa.estado %}{% include '_estado.html' %}</p>
 
@@ -31,7 +32,7 @@
   </div>
   <div class="col-lg-8">
     <h2 class="h6">Historial de movimientos</h2>
-    <table class="table table-sm bg-white">
+    <table class="table table-sm">
       <tr><th>Fecha</th><th>De</th><th>A</th><th>Observación</th><th>Usuario</th><th>Origen</th></tr>
       {% for m in historial %}
       <tr>

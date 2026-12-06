@@ -2,7 +2,7 @@
 {% block titulo %}Placas{% endblock %}
 {% block contenido %}
 <h1 class="h4 mb-3">Placas registradas</h1>
-<form class="row g-2 mb-3">
+<form class="filtros row g-2 mb-3">
   <div class="col-md-5">
     <input name="buscar" value="{{ buscar }}" class="form-control" placeholder="Buscar por IMEI (o parte)">
   </div>
@@ -14,11 +14,14 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-md-3"><button class="btn btn-primary w-100">Filtrar</button></div>
+  <div class="col-md-3 d-flex gap-2">
+    <button class="btn btn-primary flex-fill">Filtrar</button>
+    <a class="btn btn-secondary flex-fill" href="{{ url_for('placas') }}">Limpiar</a>
+  </div>
 </form>
 
 <p class="text-muted">{{ placas|length }} placa(s) encontradas.</p>
-<table class="table table-striped table-hover bg-white">
+<table class="table table-striped table-hover">
   <tr><th>IMEI</th><th>Estado</th><th>Observación</th><th>Registro</th></tr>
   {% for p in placas %}
   <tr>
@@ -27,6 +30,8 @@
     <td>{{ p.observacion or '' }}</td>
     <td>{{ p.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
   </tr>
+  {% else %}
+  <tr><td colspan="4" class="text-center text-muted py-3">No hay placas con esos filtros.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

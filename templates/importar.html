@@ -1,7 +1,10 @@
 {% extends 'base.html' %}
 {% block titulo %}Importar CSV{% endblock %}
 {% block contenido %}
-<h1 class="h4">Importar CSV de Serial Port Tester</h1>
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h1 class="h4 mb-0">Importar CSV de Serial Port Tester</h1>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('placas') }}">Ver listado de placas</a>
+</div>
 <div class="card shadow-sm mb-4">
   <div class="card-body">
     <p class="mb-2">El archivo debe tener las columnas <code>imei</code>, <code>estado</code> y, si se desea,
@@ -17,7 +20,7 @@
 
 {% if resultados %}
 <h2 class="h6">Resultado por fila</h2>
-<table class="table table-sm bg-white">
+<table class="table table-sm">
   <tr><th>Fila</th><th>IMEI</th><th>Resultado</th></tr>
   {% for fila, imei, mensaje, color in resultados %}
   <tr class="table-{{ color }}"><td>{{ fila }}</td><td>{{ imei }}</td><td>{{ mensaje }}</td></tr>

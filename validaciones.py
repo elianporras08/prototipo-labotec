@@ -1,4 +1,5 @@
 # Reglas del negocio: validación del IMEI y estados de la placa.
+import random
 
 # Estados posibles. A la izquierda el código guardado, a la derecha el texto visible.
 ESTADOS = {
@@ -34,6 +35,19 @@ def luhn_valido(numero):
                 digito = digito - 9
         suma = suma + digito
     return suma % 10 == 0
+
+
+def generar_imei():
+    """Crea un IMEI de prueba válido: 8 dígitos de TAC + 6 de serie + dígito de control.
+
+    Sirve para la demostración, cuando no se tiene una placa real a la mano.
+    """
+    tac = "86123460"                                  # TAC de ejemplo (8 dígitos)
+    serie = str(random.randint(0, 999999)).zfill(6)   # 6 dígitos al azar
+    base = tac + serie
+    for control in range(10):                         # se busca el dígito que cumple Luhn
+        if luhn_valido(base + str(control)):
+            return base + str(control)
 
 
 def validar_imei(texto):
