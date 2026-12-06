@@ -53,6 +53,14 @@ def cambiar_estado(con, placa, estado_nuevo, observacion, origen):
     )
 
 
+# ---------------------------------------------------------------- Salud
+
+@app.route("/salud")
+def salud():
+    """Página mínima para un monitor (ej. UptimeRobot). No usa la base de datos."""
+    return "ok"
+
+
 # ---------------------------------------------------------------- Sesión
 
 @app.route("/login", methods=["GET", "POST"])
